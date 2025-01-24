@@ -36,6 +36,7 @@ module Secretariat
       )
       line_item = LineItem.new(
         name: "Depfu Starter Plan",
+        description: "Depfu Plan for Starters",
         quantity: 1,
         gross_amount: BigDecimal(29),
         net_amount: BigDecimal(29),
@@ -350,6 +351,7 @@ module Secretariat
       )
       line_item = LineItem.new(
         name: "Depfu Starter Plan",
+        description: "Depfu Plan for Starters",
         quantity: 1,
         unit: :PIECE,
         gross_amount: BigDecimal(29),
