@@ -36,6 +36,7 @@ module Secretariat
       )
       line_item = LineItem.new(
         name: "Depfu Starter Plan",
+        description: "Depfu Plan for Starters",
         quantity: 1,
         gross_amount: BigDecimal(29),
         net_amount: BigDecimal(29),
@@ -350,6 +351,7 @@ module Secretariat
       )
       line_item = LineItem.new(
         name: "Depfu Starter Plan",
+        description: "Depfu Plan for Starters",
         quantity: 1,
         unit: :PIECE,
         gross_amount: BigDecimal(29),
@@ -889,6 +891,43 @@ module Secretariat
 
       assert_match(/<ram:BusinessProcessSpecifiedDocumentContextParameter>\s*<ram:ID>#{Regexp.escape(BUSINESS_PROCESS_IDS[:PEPPOL_BILLING])}<\/ram:ID>/, xml)
       assert_equal [], Validator.new(xml, version: 2).validate_against_schema
+    end
+
+    # EN16931: NetPrice BasisQuantity is the price basis (default 1), not billed qty.
+    # Validators recompute line net as unit / BasisQuantity × BilledQuantity.
+    def test_net_price_basis_quantity_defaults_to_one_when_qty_gt_one
+      invoice = make_de_invoice
+      line_item = LineItem.new(
+        name: "Photo package",
+        quantity: 2,
+        unit: :PIECE,
+        gross_amount: BigDecimal(99),
+        net_amount: BigDecimal(99),
+        charge_amount: BigDecimal(198),
+        tax_category: :STANDARDRATE,
+        tax_percent: "19",
+        tax_amount: BigDecimal("37.62"),
+        origin_country_code: "DE",
+        currency_code: "EUR"
+      )
+      invoice.line_items = [line_item]
+      invoice.basis_amount = BigDecimal(198)
+      invoice.tax_amount = BigDecimal("37.62")
+      invoice.grand_total_amount = BigDecimal("235.62")
+      invoice.due_amount = BigDecimal("235.62")
+      invoice.paid_amount = BigDecimal(0)
+
+      xml = invoice.to_xml(version: 2)
+
+      assert_match(
+        %r{<ram:NetPriceProductTradePrice>\s*<ram:ChargeAmount[^>]*>99\.0000</ram:ChargeAmount>\s*<ram:BasisQuantity unitCode="C62">1\.0000</ram:BasisQuantity>}m,
+        xml
+      )
+      assert_match(%r{<ram:BilledQuantity unitCode="C62">2\.0000</ram:BilledQuantity>}, xml)
+      assert_match(%r{<ram:LineTotalAmount[^>]*>198\.00</ram:LineTotalAmount>}, xml)
+      assert_equal BigDecimal("1.0"), line_item.effective_basis_quantity
+      assert_equal 2, line_item.billed_quantity
+      assert_valid_schema(xml)
     end
   end
 end

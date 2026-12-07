@@ -13,6 +13,10 @@
 # limitations under the License.
 
 module Secretariat
+  INVOICE_TYPE_CODES = {
+    INVOICE: "380"
+  }
+
   ALLOWED_MIME_TYPES = [
     "application/pdf",
     "application/vnd.oasis.opendocument.spreadsheet",
